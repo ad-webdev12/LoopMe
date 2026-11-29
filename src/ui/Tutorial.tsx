@@ -305,7 +305,7 @@ export const APP_STEPS: Step[] = [
     caption: 'Red, amber or green',
     scene: ({ C, t }) => (
       <View style={{ flex: 1, backgroundColor: C.dark ? '#000' : '#f2f2f7', padding: 10, gap: 8, justifyContent: 'center' }}>
-        {[[T.red, 'Scam', 'Don’t reply or tap'], [T.amber, 'Be careful', 'Check before you act'], [T.green, 'Looks okay', 'Nothing worrying']].map(([c, a, b], k) => (
+        {[[T.red, 'Likely scam', 'Don’t reply or tap'], [T.amber, 'Be careful', 'Check before you act'], [T.green, 'No scam signs', 'Nothing common found']].map(([c, a, b], k) => (
           <Animated.View key={a} style={[st.verdictSm, { backgroundColor: c }, appear(t, 0.05 + k * 0.17, 20)]}>
             <Text style={[font(20, '800'), { color: '#fff' }]}>{a}</Text>
             <Text style={[font(13, '500'), { color: 'rgba(255,255,255,.9)' }]}>{b}</Text>

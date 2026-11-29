@@ -1,5 +1,6 @@
-// I think I've been scammed. One screen, five steps; the content swaps in
-// place. Each step's button does the real thing: dial, save the PDF, loop
+// I think I've been scammed. First "What happened?", then only the steps that
+// fit: sent money, shared a code, tapped a link, someone on the computer, or
+// not sure. The content swaps in place. Each step's button does the real thing: dial, save the PDF, loop
 // in the person who looks out for them.
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Linking, Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
@@ -14,19 +15,47 @@ import * as Family from '../lib/family';
 import { readAloud } from '../lib/speech';
 import type { Ctx } from '../App';
 
+type What = 'money' | 'code' | 'link' | 'device' | 'unsure';
+const CHOICES: { id: What; label: string }[] = [
+  { id: 'money', label: 'I sent someone money' },
+  { id: 'code', label: 'I shared a password or code' },
+  { id: 'link', label: 'I tapped a link' },
+  { id: 'device', label: 'Someone got onto my computer' },
+  { id: 'unsure', label: 'I’m not sure' },
+];
+
 export default function ScammedScreen({ ctx }: { ctx: Ctx }) {
   const { C, settings: s } = ctx;
   const [i, setI] = useState(0);
+  // First: what happened. The steps that follow depend on it.
+  const [what, setWhat] = useState<What | null>(null);
   const person = loopPerson(s);
   const who = firstName(person?.name);
   const route = reportRoute();
-  const STEPS = [
-    { t: 'First: you are okay.', b: 'This happens to careful people every day. It isn’t your fault. We’ll go one step at a time.' },
-    { t: 'Call your bank.', b: 'Use the number on the back of your card, not one from a text or email. Ask them to freeze the card and stop any payments.' },
-    { t: 'Stop them getting back in.', b: 'Change any password you gave them. If someone got onto your computer, switch it off and unplug it from the internet.' },
-    { t: 'Report it.', b: (route.site ? 'Go to ' + route.siteName + '.' : 'Report it to the police.') + ' If you lost money, tell your local police too. Your Loop Me history shows what happened and when.' },
-    { t: 'Tell someone you trust.', b: 'You don’t have to sort this out alone.' + (who ? ' ' + who + ' can help with the calls.' : '') },
-  ];
+  const S = {
+    calm: { t: 'First: you are okay.', b: 'This happens to careful people every day. It isn’t your fault. We’ll go one step at a time.' },
+    bankMoney: { t: 'Call your bank now.', b: 'Use the number on the back of your card, not one from a text or email. Tell them you were scammed and ask them to stop or reverse the payment. The sooner you call, the better the chance.', act: 'bank' },
+    giftCards: { t: 'Gift cards or crypto?', b: 'Call the number on the back of the gift card, or the app you used to send crypto, and report it as a scam. Keep the cards and receipts.' },
+    bankCode: { t: 'If it was a bank code, call your bank.', b: 'Use the number on the back of your card. Ask them to check for payments you didn’t make and to lock the account if needed.', act: 'bank' },
+    password: { t: 'Change that password.', b: 'Change the password they got, then any account that uses the same one. Start with your email and your bank. If you can’t get in, ask the company for help on its own website.' },
+    linkNoType: { t: 'If you didn’t type anything, you’re probably fine.', b: 'Close the page. Don’t go back to it. Tapping a link on its own rarely does harm.' },
+    linkTyped: { t: 'If you typed a password or card number…', b: 'Change that password now. If it was a card number, call your bank on the number on the back of the card and ask them to cancel it.', act: 'bank' },
+    deviceOff: { t: 'Disconnect the computer.', b: 'Turn off Wi-Fi or unplug the internet cable, then switch it off. If they’re still on the phone, hang up.' },
+    deviceFix: { t: 'Get it checked.', b: 'Ask someone you trust or a real repair shop to check the computer before you use it again. From a different device, change your email and bank passwords.' },
+    deviceBank: { t: 'Call your bank.', b: 'If you logged into your bank while they were connected, call the number on the back of your card and tell them.', act: 'bank' },
+    general: { t: 'Call your bank.', b: 'Use the number on the back of your card, not one from a text or email. Ask them to freeze the card and stop any payments.', act: 'bank' },
+    generalPw: { t: 'Stop them getting back in.', b: 'Change any password you gave them. If someone got onto your computer, switch it off and unplug it from the internet.' },
+    report: { t: 'Report it.', b: (route.site ? 'Go to ' + route.siteName + '.' : 'Report it to the police.') + ' If you lost money, tell your local police too. Your Loop Me history shows what happened and when.', act: 'report' },
+    tell: { t: 'Tell someone you trust.', b: 'You don’t have to sort this out alone.' + (who ? ' ' + who + ' can help with the calls.' : ''), act: 'tell' },
+  } as Record<string, { t: string; b: string; act?: 'bank' | 'report' | 'tell' }>;
+  const PLAN: Record<What, string[]> = {
+    money: ['calm', 'bankMoney', 'giftCards', 'report', 'tell'],
+    code: ['calm', 'password', 'bankCode', 'tell'],
+    link: ['linkNoType', 'linkTyped', 'tell'],
+    device: ['calm', 'deviceOff', 'deviceFix', 'deviceBank', 'tell'],
+    unsure: ['calm', 'general', 'generalPw', 'report', 'tell'],
+  };
+  const STEPS = what ? PLAN[what].map(k => S[k]) : [];
   const last = i === STEPS.length - 1;
   const step = STEPS[i];
 
@@ -50,12 +79,14 @@ export default function ScammedScreen({ ctx }: { ctx: Ctx }) {
     const ok = await Family.publish(rec, s, true);
     ctx.flash(ok ? 'It is on ' + who + '’s phone now.' : 'It will go when the phone is back online.');
   };
+  // No "well done": finishing the list doesn't mean it's sorted.
   const finish = () => {
     ctx.update({ ...s, panicCompletedAt: Date.now() });
     ctx.go('home');
-    ctx.flash(who ? 'Well done. ' + who + ' knows, and ' + (person?.relation === 'Daughter' ? 'she’s' : person?.relation === 'Son' ? 'he’s' : 'they’re') + ' here to help.' : 'Well done. One step at a time.');
+    ctx.flash('You can come back to these steps any time.');
   };
-  const read = () => readAloud(step.t + ' ' + step.b);
+  const read = () => step ? readAloud(step.t + ' ' + step.b) : readAloud('What happened? ' + CHOICES.map(c => c.label).join('. '));
+  const back = () => { if (i > 0) setI(i - 1); else setWhat(null); };
 
   return (
     <Screen C={C} playKey="scammed" scroll>
@@ -64,20 +95,41 @@ export default function ScammedScreen({ ctx }: { ctx: Ctx }) {
           <X size={20} color={T.green} strokeWidth={2} />
           <Text style={[font(17, '400'), { color: T.green }]} allowFontScaling>Close</Text>
         </Pressable>
-        <Text style={[font(15, '600'), { color: C.ink2 }]} allowFontScaling>Step {i + 1} of {STEPS.length}</Text>
+        {!!step && <Text style={[font(15, '600'), { color: C.ink2 }]} allowFontScaling>Step {i + 1} of {STEPS.length}</Text>}
       </View>
-      <View style={{ flexDirection: 'row', gap: 5, paddingTop: 14, paddingHorizontal: 16 }}>
-        {STEPS.map((_, k) => <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k <= i ? T.green : (C.dark ? '#3a3a3c' : '#d1d1d6') }} />)}
-      </View>
+      {!!step && (
+        <View style={{ flexDirection: 'row', gap: 5, paddingTop: 14, paddingHorizontal: 16 }}>
+          {STEPS.map((_, k) => <View key={k} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: k <= i ? T.green : (C.dark ? '#3a3a3c' : '#d1d1d6') }} />)}
+        </View>
+      )}
+
+      {!step ? (
+        <View style={{ paddingTop: 30, paddingHorizontal: 20, paddingBottom: 40 }}>
+          <Swap playKey="what">
+            <Text style={[font(32, '700', 1.1), { color: C.ink }]} allowFontScaling>What happened?</Text>
+            <Text style={[font(18, '400', 1.5), { color: C.ink2, marginTop: 10 }]} allowFontScaling>Pick the closest one. We’ll show you what to do next.</Text>
+            <View style={{ marginTop: 20, gap: 10 }}>
+              {CHOICES.map(c => (
+                <Pressable key={c.id} onPress={() => { setI(0); setWhat(c.id); }} accessibilityRole="button"
+                  style={({ pressed }) => [st.choice, { backgroundColor: C.card }, pressed && { opacity: 0.7 }]}>
+                  <Text style={[font(18, '600', 1.3), { color: C.ink, flex: 1 }]} allowFontScaling>{c.label}</Text>
+                  <ArrowRight size={18} color={C.ink2} strokeWidth={2} />
+                </Pressable>
+              ))}
+            </View>
+            <Pill label="Read it to me" height={52} bg={C.card} color={C.ink} style={{ marginTop: 18, alignSelf: 'flex-start', paddingHorizontal: 24 }} icon={<Volume2 size={18} color={C.ink} strokeWidth={2} />} onPress={read} />
+          </Swap>
+        </View>
+      ) : (<>
 
       <View style={{ flex: 1, paddingTop: 30, paddingHorizontal: 20 }}>
-        <Swap playKey={i}>
+        <Swap playKey={`${what}${i}`}>
           <Text style={[font(32, '700', 1.1), { color: C.ink }]} allowFontScaling>{step.t}</Text>
           <Text style={[font(18, '400', 1.5), { color: C.ink2, marginTop: 12 }]} allowFontScaling>{step.b}</Text>
-          {i === 1 && <Inline C={C} label="Call my bank" icon={<Phone size={18} color={T.green} strokeWidth={2} />} onPress={callBank} />}
-          {i === 3 && !!route.site && <Inline C={C} label={route.siteLabel || 'Report it'} icon={<ExternalLink size={18} color={T.green} strokeWidth={2} />} onPress={() => Linking.openURL(route.site!).catch(() => {})} />}
-          {i === 3 && <Inline C={C} label="Save my history as a PDF" icon={<FileDown size={18} color={T.green} strokeWidth={2} />} onPress={savePdf} />}
-          {i === 4 && (
+          {step.act === 'bank' && <Inline C={C} label="Call my bank" icon={<Phone size={18} color={T.green} strokeWidth={2} />} onPress={callBank} />}
+          {step.act === 'report' && !!route.site && <Inline C={C} label={route.siteLabel || 'Report it'} icon={<ExternalLink size={18} color={T.green} strokeWidth={2} />} onPress={() => Linking.openURL(route.site!).catch(() => {})} />}
+          {step.act === 'report' && <Inline C={C} label="Save my history as a PDF" icon={<FileDown size={18} color={T.green} strokeWidth={2} />} onPress={savePdf} />}
+          {step.act === 'tell' && (
             <Pressable onPress={loopIn} style={({ pressed }) => [st.inline, { backgroundColor: C.card, height: 52, paddingLeft: 8, borderRadius: 26 }, pressed && { opacity: 0.7 }]} accessibilityRole="button">
               {person ? <Avatar name={person.name} photo={person.photo} size={38} /> : null}
               <Text style={[font(17, '600'), { color: T.green }]} allowFontScaling>{who ? 'Loop in ' + who : 'Choose someone to loop in'}</Text>
@@ -88,13 +140,14 @@ export default function ScammedScreen({ ctx }: { ctx: Ctx }) {
 
       <View style={{ paddingHorizontal: 16, paddingBottom: 40, gap: 10 }}>
         {last
-          ? <Pill label="I’ve done what I can" onPress={finish} />
+          ? <Pill label="Finish" onPress={finish} />
           : <Pill label="Next step" onPress={() => setI(i + 1)} trailing={<ArrowRight size={18} color="#fff" strokeWidth={2.2} />} />}
         <View style={{ flexDirection: 'row', gap: 10 }}>
-          <Pill label="Read it to me" height={52} bg={C.card} color={C.ink} style={i > 0 ? { flex: 1 } : { paddingHorizontal: 24 }} icon={<Volume2 size={18} color={C.ink} strokeWidth={2} />} onPress={read} />
-          {i > 0 && <Pill label="Back" height={52} bg={C.card} color={C.ink} style={{ flex: 1 }} onPress={() => setI(i - 1)} />}
+          <Pill label="Read it to me" height={52} bg={C.card} color={C.ink} style={{ flex: 1 }} icon={<Volume2 size={18} color={C.ink} strokeWidth={2} />} onPress={read} />
+          <Pill label="Back" height={52} bg={C.card} color={C.ink} style={{ flex: 1 }} onPress={back} />
         </View>
       </View>
+      </>)}
       <Modal visible={bankOpen} transparent animationType="fade" onRequestClose={() => setBankOpen(false)}>
         <Pressable style={st.dim} onPress={() => setBankOpen(false)}>
           <KeyboardAvoidingView behavior="padding">
@@ -124,5 +177,6 @@ function Inline({ C, label, icon, onPress }: { C: Ctx['C']; label: string; icon:
 const st = StyleSheet.create({
   dim: { flex: 1, backgroundColor: 'rgba(0,0,0,.4)', justifyContent: 'flex-end' },
   sheet: { borderTopLeftRadius: 20, borderTopRightRadius: 20, padding: 20, paddingBottom: 40 },
+  choice: { minHeight: 64, borderRadius: 18, paddingHorizontal: 18, paddingVertical: 14, flexDirection: 'row', alignItems: 'center', gap: 12 },
   inline: { alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 18, height: 48, paddingHorizontal: 20, borderRadius: 24 },
 });

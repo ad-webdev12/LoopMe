@@ -416,7 +416,7 @@ function detectOne(message: string, opts: DetectorOptions = {}): Verdict {
   if (level === 'red') {
     reason = twoStage
       ? 'A fake alert, then a “fraud agent” who wants your money moved.'
-      : (signals[0] || 'This is a scam.');
+      : (signals[0] || 'This looks like a scam.');
     safeStep = twoStage || tags.includes('safe-account')
       ? 'Hang up. Call the number on the back of your bank card. No other number.'
       : hasBadLink ? 'Do not tap the link. Delete the message.'

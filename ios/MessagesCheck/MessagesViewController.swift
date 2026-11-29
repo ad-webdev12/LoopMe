@@ -357,7 +357,7 @@ final class MessagesViewController: MSMessagesAppViewController {
 
   private func buildScam(_ col: UIStackView) {
     guard let v = verdict else { return }
-    let top = verdictTop("Scam", dark: red)
+    let top = verdictTop("Likely scam", dark: red)
     if let who = who {
       let a = avatar(26, onColor: true)
       let loop = UIStackView(arrangedSubviews: [a, label(sendFailed ? "Couldn’t reach " + who : asked ? who + " has been looped in" : "Telling " + who + "…", 14.5, .semibold, .white)]); loop.spacing = 7; loop.alignment = .center
@@ -365,7 +365,7 @@ final class MessagesViewController: MSMessagesAppViewController {
     }
     col.addArrangedSubview(top)
     col.setCustomSpacing(16, after: top)
-    col.addArrangedSubview(label("Stop. Don’t reply.", 34, .heavy, .white, ls: -1))
+    col.addArrangedSubview(label("Likely a scam. Don’t reply.", 34, .heavy, .white, ls: -1))
     col.setCustomSpacing(8, after: col.arrangedSubviews.last!)
     col.addArrangedSubview(label(Explain.headline(text, v.level, v.tags), 17, .medium, .white, lines: 3))
     col.addArrangedSubview(spacer())
@@ -382,9 +382,9 @@ final class MessagesViewController: MSMessagesAppViewController {
 
   private func buildWhy(_ col: UIStackView) {
     guard let v = verdict else { return }
-    let tone: (UIColor, UIColor, UIColor, String) = v.level == .red ? (red, redText, UIColor(red: 0.98, green: 0.84, blue: 0.81, alpha: 1), "Scam")
+    let tone: (UIColor, UIColor, UIColor, String) = v.level == .red ? (red, redText, UIColor(red: 0.98, green: 0.84, blue: 0.81, alpha: 1), "Likely scam")
       : v.level == .amber ? (amber, amberInk, UIColor(red: 0.96, green: 0.89, blue: 0.76, alpha: 1), "Be careful")
-      : (green, greenDeep, UIColor(red: 0.84, green: 0.92, blue: 0.88, alpha: 1), "Looks okay")
+      : (green, greenDeep, UIColor(red: 0.84, green: 0.92, blue: 0.88, alpha: 1), "No scam signs")
     let back = UIButton(type: .system); back.setTitle(" Back", for: .normal); back.setImage(UIImage(systemName: "chevron.left", withConfiguration: UIImage.SymbolConfiguration(pointSize: 15, weight: .semibold)), for: .normal); back.tintColor = tone.1; back.titleLabel?.font = .systemFont(ofSize: 17, weight: .semibold); back.addTarget(self, action: #selector(backToVerdict), for: .touchUpInside)
     let tag = pill(tone.3, bg: tone.0, fg: .white, radius: 13, height: 26, size: 14, weight: .semibold)
     let top = UIStackView(arrangedSubviews: [back, hstretch(), label("Why", 18, .bold, ink), tag]); top.alignment = .center; top.spacing = 8
@@ -419,10 +419,10 @@ final class MessagesViewController: MSMessagesAppViewController {
   }
 
   private func buildSafe(_ col: UIStackView) {
-    col.addArrangedSubview(verdictTop("Looks okay", dark: green)); col.setCustomSpacing(16, after: col.arrangedSubviews.last!)
-    col.addArrangedSubview(label("Looks okay.", 34, .heavy, .white, ls: -1))
+    col.addArrangedSubview(verdictTop("No scam signs", dark: green)); col.setCustomSpacing(16, after: col.arrangedSubviews.last!)
+    col.addArrangedSubview(label("No scam signs found.", 34, .heavy, .white, ls: -1))
     col.setCustomSpacing(8, after: col.arrangedSubviews.last!)
-    col.addArrangedSubview(label("Nothing here matches a scam we know. It doesn’t ask for money, a code or a link.", 17, .medium, .white, lines: 3))
+    col.addArrangedSubview(label("No common scam signs found. It doesn’t ask for money, a code or a link.", 17, .medium, .white, lines: 3))
     col.addArrangedSubview(spacer())
     let second = who != nil ? cap("Ask " + who!, bg: UIColor.white.withAlphaComponent(0.22), fg: .white, action: #selector(askTapped)) : cap("Why?", bg: UIColor.white.withAlphaComponent(0.22), fg: .white, action: #selector(whyTapped))
     col.addArrangedSubview(rowOf([cap("Done", bg: .white, fg: greenDeep, action: #selector(reset)), second]))
@@ -516,7 +516,7 @@ final class MessagesViewController: MSMessagesAppViewController {
   @objc private func speakTapped() {
     guard let v = verdict else { return }
     if voice.isSpeaking { voice.stopSpeaking(at: .immediate); return }
-    let head = v.level == .red ? "Stop. Don't reply. " : v.level == .amber ? "Don't reply yet. " : "Looks okay. "
+    let head = v.level == .red ? "Likely a scam. Don't reply. " : v.level == .amber ? "Don't reply yet. " : "No scam signs found. "
     let u = AVSpeechUtterance(string: head + Explain.points(text, v.level, v.tags).map { $0.short + ". " + $0.why }.joined(separator: " ")); u.rate = 0.46
     try? AVAudioSession.sharedInstance().setCategory(.playback, options: .duckOthers); try? AVAudioSession.sharedInstance().setActive(true)
     voice.speak(u)

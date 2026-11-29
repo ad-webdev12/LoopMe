@@ -81,8 +81,8 @@ export default function SetupScreen({ ctx }: { ctx: Ctx }) {
 
         {on === total && (
           <View style={[st.card, { backgroundColor: T.green }]}>
-            <Text style={[font(20, '700'), { color: '#fff' }]} allowFontScaling>You’re fully protected.</Text>
-            <Text style={[font(16, '400', 1.4), { color: '#fff', marginTop: 6 }]} allowFontScaling>Scam texts and calls are now stopped before they reach you.</Text>
+            <Text style={[font(20, '700'), { color: '#fff' }]} allowFontScaling>Automatic protection is on.</Text>
+            <Text style={[font(16, '400', 1.4), { color: '#fff', marginTop: 6 }]} allowFontScaling>Known scam callers can be blocked, and suspicious texts go to Junk.</Text>
           </View>
         )}
         <Note C={C} top={14}>Stuck? {who ? who + ' can walk you through it on the phone.' : 'Someone you trust can walk you through it on the phone.'}</Note>

@@ -1,12 +1,11 @@
-// The verdict, full screen: red (scam), amber (be careful), green (looks okay).
-// Padding 70/22, headline 50/800, the message as a white card with the flagged
-// phrases underlined, numbered reasons, who has been looped in, then the
-// buttons. Exact per the handoff screens 03, 05 and 06.
+// The verdict, full screen: red (likely a scam), amber (be careful), green
+// (no scam signs). What to do and the buttons come first; the message with its
+// flagged phrases sits behind "Why was this flagged?".
 import { highlights, headline as explainHeadline } from '../engine/explain';
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import * as Speech from 'expo-speech';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { Phone, Send } from 'lucide-react-native';
+import { Phone, Send, ChevronDown, ChevronUp } from 'lucide-react-native';
 import * as Haptics from 'expo-haptics';
 import { T, font } from '../theme';
 import { Takeover, Pill, Avatar } from '../ui/base';
@@ -38,9 +37,13 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
   // The engine's "nothing to check" step names a "Check it" button this app
   // doesn't have; say what to actually do.
   const safeStep = /check it/i.test(v?.safeStep || '') ? 'There were no words to check. Paste or type the message itself, then check it again.' : v?.safeStep;
-  // A phone call (from "Was it a phone call?") has nothing to reply to.
+  // A phone call (from "Check a phone call") has nothing to reply to.
   const isCall = !!rec?.tags?.includes('call');
-  const headline = level === 'red' ? (isCall ? 'Hang up.\nThat’s a scam call.' : 'Stop.\nDon’t reply.') : level === 'amber' ? 'Be careful.' : 'Looks okay.';
+  // Say what the app can stand behind: "likely", never "this is".
+  const headline = level === 'red' ? (isCall ? 'Likely a scam call.\nHang up.' : 'Likely a scam.\nDon’t reply.') : level === 'amber' ? 'Be careful.' : 'No scam signs found.';
+  const [why, setWhy] = useState(false);
+  // "Looped in" only once the send really went through.
+  const shared = !!rec && ctx.sharedIds.includes(rec.id);
   // Read answers aloud (Settings): the verdict is spoken as it appears.
   useEffect(() => {
     if (!s.readAloud) return;
@@ -55,12 +58,6 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
       <ScrollView contentContainerStyle={{ flexGrow: 1, paddingTop: 70, paddingHorizontal: 22, paddingBottom: 30 }} showsVerticalScrollIndicator={false}>
         <Text style={[font(50, '800', 1.0, -1), { color: '#fff' }]} allowFontScaling>{headline}</Text>
         <Text style={[font(22, '600', 1.3), { color: '#fff', marginTop: 14 }]} allowFontScaling>{sub}</Text>
-
-        <MessageCard C={{ ...C, card: '#fff', ink: '#000', meta: '#000' }} sender={sender} when={whenLabel(rec?.at || Date.now())} text={ctx.msg}
-          matches={highlights(ctx.msg, level, v?.tags || [])}
-          mark={level === 'amber' ? T.amberInk : T.redInk} underline={level === 'amber' ? T.amber : T.red}
-          shadow={level === 'red' ? 'rgba(80,10,0,.25)' : level === 'amber' ? 'rgba(60,30,0,.25)' : undefined}
-          style={{ marginTop: 20 }} />
 
         {level !== 'green' && (
           <View style={st.todo}>
@@ -77,45 +74,25 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
           </Text>
         )}
 
-        <View style={{ marginTop: 'auto', paddingTop: 24, gap: 10 }}>
-          {level !== 'green' && person?.linked && (
+        <View style={{ marginTop: 22, gap: 10 }}>
+          {level !== 'green' && person?.linked && shared && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <Avatar name={person.name} photo={person.photo} size={30} onPhoto />
-              <Text style={[font(15, '600'), { color: '#fff' }]} allowFontScaling>{who} has been looped in.</Text>
+              <Text style={[font(15, '600'), { color: '#fff' }]} allowFontScaling>{who} has been sent this.</Text>
             </View>
           )}
           {level === 'red' && (
             <>
               {canBlock && <Pill label="Block Number" bg="#fff" color={T.red} onPress={block} />}
               {!!trusted && <Pill label={'Call ' + firstName(trusted.name)} bg={canBlock ? 'rgba(255,255,255,.2)' : '#fff'} color={canBlock ? '#fff' : T.red} onPress={() => call(trusted.phone)} />}
-              {canBlock || trusted ? (
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Pill label="Show me more" height={52} bg="rgba(255,255,255,.2)" onPress={() => ctx.go('detail')} style={{ flex: 1 }} />
-                  <Pill label="Leave it" height={52} bg="rgba(255,255,255,.2)" onPress={() => ctx.back()} style={{ flex: 1 }} />
-                </View>
-              ) : (
-                <>
-                  <Pill label="Show me more" bg="#fff" color={T.red} onPress={() => ctx.go('detail')} />
-                  <Pill label="Leave it" bg="rgba(255,255,255,.2)" onPress={() => ctx.back()} />
-                </>
-              )}
+              <Pill label="Close" bg={canBlock || trusted ? 'rgba(255,255,255,.2)' : '#fff'} color={canBlock || trusted ? '#fff' : T.red} onPress={() => ctx.back()} />
             </>
           )}
           {level === 'amber' && (
             <>
               {!!trusted && <Pill label={'Call ' + firstName(trusted.name)} bg="#fff" color={T.amberInk} onPress={() => call(trusted.phone)} icon={<Phone size={18} color={T.amberInk} strokeWidth={2.2} />} />}
               {person?.linked && <Pill label={'Ask ' + who} bg={trusted ? 'rgba(255,255,255,.22)' : '#fff'} color={trusted ? '#fff' : T.amberInk} onPress={ask} icon={<Send size={18} color={trusted ? '#fff' : T.amberInk} strokeWidth={2.2} />} />}
-              {!person?.linked && !trusted ? (
-                <>
-                  <Pill label="Show me more" bg="#fff" color={T.amberInk} onPress={() => ctx.go('detail')} />
-                  <Pill label="Close" bg="rgba(255,255,255,.22)" onPress={() => ctx.back()} />
-                </>
-              ) : (
-                <View style={{ flexDirection: 'row', gap: 10 }}>
-                  <Pill label="Show me more" height={52} bg="rgba(255,255,255,.2)" onPress={() => ctx.go('detail')} style={{ flex: 1 }} />
-                  <Pill label="Close" height={52} bg="rgba(255,255,255,.2)" onPress={() => ctx.back()} style={{ flex: 1 }} />
-                </View>
-              )}
+              <Pill label="Close" bg={!person?.linked && !trusted ? '#fff' : 'rgba(255,255,255,.22)'} color={!person?.linked && !trusted ? T.amberInk : '#fff'} onPress={() => ctx.back()} />
             </>
           )}
           {level === 'green' && (
@@ -130,11 +107,31 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
             </>
           )}
         </View>
+
+        <Pressable onPress={() => setWhy(w => !w)} accessibilityRole="button" accessibilityState={{ expanded: why }}
+          style={({ pressed }) => [st.why, pressed && { opacity: 0.7 }]}>
+          <Text style={[font(17, '600'), { color: '#fff', flex: 1 }]} allowFontScaling>{level === 'green' ? 'What was checked' : 'Why was this flagged?'}</Text>
+          {why ? <ChevronUp size={20} color="#fff" /> : <ChevronDown size={20} color="#fff" />}
+        </Pressable>
+        {why && (
+          <>
+        <MessageCard C={{ ...C, card: '#fff', ink: '#000', meta: '#000' }} sender={sender} when={whenLabel(rec?.at || Date.now())} text={ctx.msg}
+          matches={highlights(ctx.msg, level, v?.tags || [])}
+          mark={level === 'amber' ? T.amberInk : T.redInk} underline={level === 'amber' ? T.amber : T.red}
+          shadow={level === 'red' ? 'rgba(80,10,0,.25)' : level === 'amber' ? 'rgba(60,30,0,.25)' : undefined}
+          style={{ marginTop: 12 }} />
+
+            <Pressable onPress={() => ctx.go('detail')} accessibilityRole="button" style={{ height: 48, alignItems: 'center', justifyContent: 'center' }}>
+              <Text style={[font(16, '600'), { color: '#fff', textDecorationLine: 'underline' }]} allowFontScaling>See every reason</Text>
+            </Pressable>
+          </>
+        )}
       </ScrollView>
     </Takeover>
   );
 }
 
 const st = StyleSheet.create({
+  why: { marginTop: 18, minHeight: 52, borderRadius: 16, paddingHorizontal: 16, flexDirection: 'row', alignItems: 'center', backgroundColor: 'rgba(255,255,255,.12)' },
   todo: { marginTop: 18, borderRadius: 18, padding: 16, backgroundColor: 'rgba(255,255,255,.16)' },
 });

@@ -37,10 +37,10 @@ export default function DetailScreen({ ctx }: { ctx: Ctx }) {
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         <BackLink onPress={back} />
         <View style={{ paddingTop: 6, paddingHorizontal: 20, flexDirection: 'row' }}>
-          <View style={[st.tag, { backgroundColor: color }]}><Text style={[font(14, '700'), { color: '#fff' }]} allowFontScaling>{level === 'red' ? 'Scam' : level === 'amber' ? 'Be careful' : 'Looks okay'}</Text></View>
+          <View style={[st.tag, { backgroundColor: color }]}><Text style={[font(14, '700'), { color: '#fff' }]} allowFontScaling>{level === 'red' ? 'Likely scam' : level === 'amber' ? 'Be careful' : 'No scam signs'}</Text></View>
         </View>
         <Text style={[font(32, '700', 1.08, -0.5), { color: C.ink, paddingTop: 10, paddingHorizontal: 20 }]} allowFontScaling>
-          {level === 'red' ? 'Why it’s a scam' : level === 'amber' ? 'Why to be careful' : 'Why it looks okay'}
+          {level === 'red' ? 'Why it was flagged' : level === 'amber' ? 'Why to be careful' : 'What was checked'}
         </Text>
         <View style={[st.card, { backgroundColor: C.card, marginTop: 18, paddingVertical: 14 }]}>
           <Highlighted text={ctx.msg} matches={highlights(ctx.msg, level, v?.tags || [])} color={C.ink} size={16.5} lh={1.42}

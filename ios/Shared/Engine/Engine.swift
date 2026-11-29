@@ -156,7 +156,7 @@ enum Engine {
     case .red:
       reason = twoStage
         ? "A fake alert, then a “fraud agent” who wants your money moved."
-        : (signals.first ?? "This is a scam.")
+        : (signals.first ?? "This looks like a scam.")
       if twoStage || tags.contains("safe-account") { safeStep = "Hang up. Call the number on the back of your bank card. No other number." }
       else if hasBadLink { safeStep = "Do not tap the link. Delete the message." }
       else if tags.contains("otp-request") { safeStep = "Don’t share the code with anyone. Delete the message." }
@@ -276,12 +276,12 @@ enum Explain {
 
   static func headline(_ text: String, _ level: Level, _ tags: [String]) -> String {
     if tags.contains("user-safe") && level == .green { return "You told Loop Me this one is fine." }
-    if level == .green { return "Nothing here matches a scam we know." }
+    if level == .green { return "No common scam signs found." }
     if tags.contains("user-scam") && !points(text, level, tags).contains(where: { !$0.phrase.isEmpty }) { return "You told Loop Me this one is a scam." }
-    if tags.contains("family-emergency") { return "Someone is pretending to be family." }
+    if tags.contains("family-emergency") { return "It says it’s family, but it may not be. Check on their usual number." }
     if tags.contains("bank-alert") && level == .amber { return "It might really be your bank, but texts like this are easy to fake." }
     let pts = points(text, level, tags)
     if let best = pats.filter({ p in pts.contains { $0.short == p.short } }).max(by: { $0.rank < $1.rank }) { return best.why }
-    return level == .red ? "This matches a scam we know." : "Texts like this are easy to fake."
+    return level == .red ? "This looks like a scam we know." : "Texts like this are easy to fake."
   }
 }

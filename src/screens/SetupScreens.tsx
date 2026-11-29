@@ -283,7 +283,7 @@ export function Ob5({ ctx }: { ctx: Ctx }) {
             : <AlertDot ring={ring} />}
         </View>
         {done
-          ? <Words C={C} title="You’re protected." body="Texts from numbers you don’t know are checked first. Scam callers are blocked." />
+          ? <Words C={C} title="Automatic protection is on." body="Texts from numbers you don’t know are checked first. Known scam callers can be blocked." />
           : waiting
           ? <Words C={C} title="Waiting for you…" body={'Turn on both switches, then come back. Loop Me will notice.\n\nUnknown texts: ' + (textsOn ? 'on' : 'off') + '. Scam callers: ' + (callsOn ? 'on' : 'off') + '.'} />
           : <Words C={C} title="Turn on scam protection" body="Two switches in iPhone Settings. Apple asks you to flip them yourself, so we’ll take you straight there." />}

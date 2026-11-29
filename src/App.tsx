@@ -72,6 +72,8 @@ export interface Ctx {
   screen: ScreenId;
   go: (s: ScreenId) => void;
   flash: (t: string) => void;
+  /** Checks that really reached the family link (the send succeeded). */
+  sharedIds: string[];
   check: (text: string, sender?: string) => void;
   /** check(), remembering how the message was given (pasted, typed, photo, spoken, shared). */
   checkAs: (text: string, how: CheckHow) => void;
@@ -167,6 +169,8 @@ export default function App() {
   const [hist, setHist] = useState<CheckRecord[]>([]);
   const [wardOpen, setWardOpen] = useState<string | null>(null);
   const [alertId, setAlertId] = useState<string | null>(null);
+  const [sharedIds, setSharedIds] = useState<string[]>([]);
+  const markShared = (id: string) => (ok: boolean) => { if (ok) setSharedIds(x => x.includes(id) ? x : [...x, id]); };
   const [noteOpen, setNoteOpen] = useState<Ctx['noteOpen']>(null);
   const [tallies, setTallies] = useState({ filtered: 0, junk: 0, shared: 0, lastFilteredAt: 0 });
   const talliesRef = useRef(tallies);
@@ -248,7 +252,7 @@ export default function App() {
     const body = p.checked7 === 0
       ? 'No unknown texts reached ' + who + ' this week. Loop Me is still running on their phone.'
       : p.checked7 + (p.checked7 === 1 ? ' text was' : ' texts were') + ' checked on ' + who + '’s phone this week'
-        + (p.stopped7 ? ', ' + p.stopped7 + (p.stopped7 === 1 ? ' scam stopped' : ' scams stopped') : '')
+        + (p.stopped7 ? ', ' + p.stopped7 + ' suspicious' : '')
         + (p.flagged7 ? ', ' + p.flagged7 + ' worth a look' : '') + '.';
     await scheduleWeekly('This week on ' + who + '’s phone', body);
   }, []);
@@ -481,14 +485,14 @@ export default function App() {
       updateCheck(rec.id, { level: final.level, reason: final.reason }).then(refreshHist);
     }).catch(() => {});
     // A flagged check goes to the caretaker on its own, over the family link.
-    if (v.level !== 'green' && s) void Family.publish(rec, s, false);
+    if (v.level !== 'green' && s) void Family.publish(rec, s, false).then(markShared(rec.id));
     // The on-device model's second opinion, capped so the screen never stalls.
     const model = Promise.race([
       upgrade(raw, v, detOpts).then((fused) => {
         if (!fused.fused) return;
         if (!final.fused) final = fused;
         updateCheck(rec.id, { level: fused.level, reason: fused.reason }).then(refreshHist);
-        if (fused.level !== 'green' && v.level === 'green' && s) void Family.publish({ ...rec, level: fused.level, reason: fused.reason }, s, false);
+        if (fused.level !== 'green' && v.level === 'green' && s) void Family.publish({ ...rec, level: fused.level, reason: fused.reason }, s, false).then(markShared(rec.id));
         recentTags.current = fused.tags;
       }).catch(() => {}),
       new Promise<void>(r => setTimeout(r, 2600)),
@@ -633,7 +637,7 @@ export default function App() {
     refreshHist();
     const rec = histRef.current.find(r => r.id === recId);
     if (rec?.sender) Family.pushConfig(s, await listChecks());
-    if (rec) void Family.publish({ ...rec, level: 'red', reason: 'You marked this as a scam.' }, s, false);
+    if (rec) void Family.publish({ ...rec, level: 'red', reason: 'You marked this as a scam.' }, s, false).then(markShared(rec.id));
     setVerdict(v => v ? { ...v, level: 'red', reason: 'You marked this as a scam.', signals: [], safeStep: 'Don’t reply. Delete the message.', confidence: 'very', tags: [...v.tags.filter(t => t !== 'user-safe'), 'user-scam'] } : v);
     setScreen('scam');
   }, [msg, refreshHist]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -737,7 +741,7 @@ export default function App() {
     closeFamilyAlert: () => { if (alertId) updateCheck(alertId, { seen: true }).then(refreshHist); setAlertId(null); setScreen('ward'); },
     noteOpen,
     closeNote: () => { setNoteOpen(null); setScreen('home'); },
-    loopIn, sendNoteTo, refreshFamily, unlinkFamily, request, answerRequest, blockNumber, correct, markScam, back, tallies, pulse, checking, openRecord,
+    sharedIds, loopIn, sendNoteTo, refreshFamily, unlinkFamily, request, answerRequest, blockNumber, correct, markScam, back, tallies, pulse, checking, openRecord,
     from: prevScreen.current,
     C,
     pendingPhoto, clearPendingPhoto: () => setPendingPhoto(false),

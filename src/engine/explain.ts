@@ -210,11 +210,11 @@ export function highlights(text: string, level: 'red' | 'amber' | 'green', tags:
 /** One line under the headline: who it pretends to be, or the strongest reason. */
 export function headline(text: string, level: 'red' | 'amber' | 'green', tags: string[] = []): string {
   if (tags.includes('user-safe') && level === 'green') return 'You told Loop Me this one is fine.';
-  if (level === 'green') return 'Nothing here matches a scam we know.';
+  if (level === 'green') return 'No common scam signs found.';
   if (tags.includes('user-scam') && !explain(text, level, tags).some(p => p.phrase)) return 'You told Loop Me this one is a scam.';
-  if (tags.includes('family-emergency')) return 'Someone is pretending to be family.';
+  if (tags.includes('family-emergency')) return 'It says it’s family, but it may not be. Check on their usual number.';
   if (tags.includes('bank-alert') && level === 'amber') return 'It might really be your bank, but texts like this are easy to fake.';
   const pts = explain(text, level, tags);
   const best = EXPLAIN.filter(x => pts.some(p => p.short === x.short)).sort((a, b) => b.rank - a.rank)[0];
-  return best ? best.why : level === 'red' ? 'This matches a scam we know.' : 'Texts like this are easy to fake.';
+  return best ? best.why : level === 'red' ? 'This looks like a scam we know.' : 'Texts like this are easy to fake.';
 }

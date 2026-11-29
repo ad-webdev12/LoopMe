@@ -13,14 +13,12 @@ import type { Ctx } from '../App';
 
 const STAGE = ['#ffe6da', '#d5ede2', '#fbefcf'];
 const ACCENT = ['#c23a17', '#0d6b57', '#8a5a00'];
-const BEAT_MS = [5000, 5500, 6000];
 const { width: W, height: H } = Dimensions.get('window');
 const SHEET_TOP = H - 350;      // the white sheet, 494 on the 844 design frame
 
 export default function IntroScreen({ ctx }: { ctx: Ctx }) {
   const [beat, setBeat] = useState(0);
-  const [round, setRound] = useState(0);   // bumps when the loop returns to beat 0, so it replays
-  const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const round = 0;
   const still = motionOff();
 
   // The launch screen leaves the icon in the middle of the screen at BIG.
@@ -49,18 +47,11 @@ export default function IntroScreen({ ctx }: { ctx: Ctx }) {
   }, [beat, landed]); // eslint-disable-line react-hooks/exhaustive-deps
   const stageColor = stage.interpolate({ inputRange: [0, 1], outputRange: [stageFrom, stageTo] });
 
-  // Beats auto-advance 5 / 5.5 / 6 seconds; tapping a bar jumps.
-  const schedule = (b: number) => {
-    clearTimeout(timer.current);
-    timer.current = setTimeout(() => {
-      const n = (b + 1) % 3;
-      if (n === 0) setRound(r => r + 1);
-      setBeat(n); schedule(n);
-    }, BEAT_MS[b]);
-  };
-  useEffect(() => { if (landed) schedule(beat); return () => clearTimeout(timer.current); }, [landed]); // eslint-disable-line react-hooks/exhaustive-deps
-  const pick = (i: number) => { setBeat(i); schedule(i); };
-  const start = () => { clearTimeout(timer.current); ctx.go('ob1'); };
+  // No timer: each screen waits for Next, so nobody is rushed.
+  const pick = (i: number) => setBeat(i);
+  const next = () => setBeat(b => Math.min(2, b + 1));
+  const mine = () => { ctx.update({ ...ctx.settings, role: 'elder' }); ctx.go('ob2'); };
+  const helping = () => ctx.go('ob1');
 
   const dx = move.interpolate({ inputRange: [0, 1], outputRange: [0, LEFT + SMALL / 2 - W / 2] });
   const dy = move.interpolate({ inputRange: [0, 1], outputRange: [0, TOP + SMALL / 2 - H / 2] });
@@ -103,16 +94,19 @@ export default function IntroScreen({ ctx }: { ctx: Ctx }) {
           </View>
 
           {/* Progress bars and the button. */}
-          <View style={[st.abs, { left: 24, right: 24, bottom: 40 }]}>
+          <View style={[st.abs, { left: 24, right: 24, bottom: 22 }]}>
             <View style={{ flexDirection: 'row', gap: 6, marginBottom: 16 }}>
               {[0, 1, 2].map(i => (
                 <Pressable key={i} hitSlop={10} style={{ flex: 1, height: 5, borderRadius: 3, backgroundColor: accent, opacity: i === beat ? 1 : 0.25 }}
                   onPress={() => pick(i)} accessibilityRole="button" accessibilityLabel={'Screen ' + (i + 1) + ' of 3'} />
               ))}
             </View>
-            <Pressable style={({ pressed }) => [st.cta, pressed && { transform: [{ scale: 0.98 }] }]} onPress={start} accessibilityRole="button">
-              <Text style={st.ctaText} allowFontScaling>Get started</Text>
-              <ArrowRight size={20} color="#fff" strokeWidth={2.4} />
+            <Pressable style={({ pressed }) => [st.cta, pressed && { transform: [{ scale: 0.98 }] }]} onPress={beat < 2 ? next : mine} accessibilityRole="button">
+              <Text style={st.ctaText} allowFontScaling>{beat < 2 ? 'Next' : 'I’m setting up my phone'}</Text>
+              {beat < 2 && <ArrowRight size={20} color="#fff" strokeWidth={2.4} />}
+            </Pressable>
+            <Pressable onPress={helping} accessibilityRole="button" style={({ pressed }) => [{ height: 50, alignItems: 'center', justifyContent: 'center', marginTop: 4 }, pressed && { opacity: 0.6 }]}>
+              <Text style={[st.ctaText, { color: T.greenDeep }]} allowFontScaling>I’m helping someone else</Text>
             </Pressable>
           </View>
         </>
@@ -147,8 +141,8 @@ function Beat0({ k }: { k: string }) {
         </View>
         <Band k={k} travel={cardH + 48} />
         <KFPop duration={450} delay={2300} playKey={k} easing={bez(0.2, 1.25, 0.3, 1)} style={st.verdictRow}>
-          <View style={st.scamChip}><TriangleAlert size={14} color="#fff" strokeWidth={2.4} /><Text style={st.scamChipText} allowFontScaling={false}>Scam</Text></View>
-          <Text style={st.verdictText} allowFontScaling={false}>Stop. Don’t reply.</Text>
+          <View style={st.scamChip}><TriangleAlert size={14} color="#fff" strokeWidth={2.4} /><Text style={st.scamChipText} allowFontScaling={false}>Likely scam</Text></View>
+          <Text style={st.verdictText} allowFontScaling={false}>Don’t reply.</Text>
         </KFPop>
       </View>
     </KFRise>
@@ -215,7 +209,7 @@ function Beat1({ k }: { k: string }) {
               <Text style={{ fontSize: 6, fontWeight: '800', letterSpacing: 1, color: '#fff' }} allowFontScaling={false}>SCAM</Text>
             </View>
             <Text style={{ fontSize: 17, lineHeight: 17, fontWeight: '800', letterSpacing: -0.5, color: '#fff', marginTop: 8 }} allowFontScaling={false}>{'Stop.\nDon’t reply.'}</Text>
-            <Text style={{ fontSize: 7.5, lineHeight: 10, fontWeight: '500', color: '#fff', marginTop: 7, opacity: 0.95 }} allowFontScaling={false}>Real USPS never asks for a fee by text.</Text>
+            <Text style={{ fontSize: 7.5, lineHeight: 10, fontWeight: '500', color: '#fff', marginTop: 7, opacity: 0.95 }} allowFontScaling={false}>Check any delivery fee with USPS directly.</Text>
             <View style={{ marginTop: 'auto' }}>
               <KFFade duration={300} delay={2400} playKey={k} style={{ flexDirection: 'row', alignItems: 'center', gap: 4, marginBottom: 8 }}>
                 <View style={{ width: 12, height: 12, borderRadius: 6, backgroundColor: 'rgba(255,255,255,.3)', alignItems: 'center', justifyContent: 'center' }}><Check size={7} color="#fff" strokeWidth={3} /></View>
