@@ -14,6 +14,8 @@ import { PasteControl, recognizeText, startListening, stopListeningLive, listeni
 import type { Ctx } from '../App';
 
 
+const HEADLINES = ['Not sure about a message?', 'Check if a message is a scam', 'Got a text that worries you?', 'Is this message real?'];
+
 export default function HomeScreen({ ctx }: { ctx: Ctx }) {
   const { C, settings: s } = ctx;
   const [clip, setClip] = useState('');
@@ -26,8 +28,7 @@ export default function HomeScreen({ ctx }: { ctx: Ctx }) {
   const [shot, setShot] = useState<{ uri: string; at: number } | null>(null);
   const careMode = s.role === 'caretaker';
 
-  // One headline, always the same, so the screen stays familiar.
-  const headline = 'Is this a scam?';
+  const headline = HEADLINES[Math.floor(Date.now() / 9_000_000) % HEADLINES.length];
   // One time only: after a scam that pretended to be family, offer the
   // family code word (set on the Caregiver screen), unless it is already set.
   const [offer, setOffer] = useState(false);
@@ -205,7 +206,7 @@ export default function HomeScreen({ ctx }: { ctx: Ctx }) {
             <View style={[st.status, { backgroundColor: C.card }]}>
               <PulseDot color={C.accent} still />
               <Text style={[font(16, '600', 1.3), { color: C.ink, flex: 1 }]} allowFontScaling>
-                Automatic protection is on.{stoppedWeek > 0 ? ' ' + stoppedWeek + ' suspicious this week.' : ''}
+                Scam texts and calls are blocked.{stoppedWeek > 0 ? ' ' + stoppedWeek + ' stopped this week.' : ''}
               </Text>
             </View>
           ) : (
@@ -213,7 +214,7 @@ export default function HomeScreen({ ctx }: { ctx: Ctx }) {
               <Animated.View style={[st.status, { backgroundColor: warnBg }]}>
                 <PulseDot />
                 <View style={{ flex: 1, minWidth: 0 }}>
-                  <Text style={[font(16, '600', 1.3), { color: C.dark ? '#fff' : T.redInk }]} allowFontScaling>Automatic protection is off</Text>
+                  <Text style={[font(16, '600', 1.3), { color: C.dark ? '#fff' : T.redInk }]} allowFontScaling>Scam texts and calls aren’t blocked yet</Text>
                   <Text style={[font(14.5, '400', 1.35), { color: C.dark ? '#fff' : T.redInk, marginTop: 2 }]} allowFontScaling>{filterOn || callsOn ? '1 step left to turn on protection' : '2 steps to turn on protection'}</Text>
                 </View>
                 <View style={st.allow}><Text style={[font(15, '600'), { color: '#fff' }]} allowFontScaling>Allow</Text></View>

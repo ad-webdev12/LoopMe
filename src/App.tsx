@@ -252,7 +252,7 @@ export default function App() {
     const body = p.checked7 === 0
       ? 'No unknown texts reached ' + who + ' this week. Loop Me is still running on their phone.'
       : p.checked7 + (p.checked7 === 1 ? ' text was' : ' texts were') + ' checked on ' + who + '’s phone this week'
-        + (p.stopped7 ? ', ' + p.stopped7 + ' suspicious' : '')
+        + (p.stopped7 ? ', ' + p.stopped7 + (p.stopped7 === 1 ? ' scam stopped' : ' scams stopped') : '')
         + (p.flagged7 ? ', ' + p.flagged7 + ' worth a look' : '') + '.';
     await scheduleWeekly('This week on ' + who + '’s phone', body);
   }, []);

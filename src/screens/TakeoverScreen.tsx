@@ -1,5 +1,5 @@
-// The verdict, full screen: red (likely a scam), amber (be careful), green
-// (no scam signs). What to do and the buttons come first; the message with its
+// The verdict, full screen: red (scam), amber (be careful), green (looks okay).
+// What to do and the buttons come first; the message with its
 // flagged phrases sits behind "Why was this flagged?".
 import { highlights, headline as explainHeadline } from '../engine/explain';
 import React, { useEffect, useState } from 'react';
@@ -39,8 +39,7 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
   const safeStep = /check it/i.test(v?.safeStep || '') ? 'There were no words to check. Paste or type the message itself, then check it again.' : v?.safeStep;
   // A phone call (from "Check a phone call") has nothing to reply to.
   const isCall = !!rec?.tags?.includes('call');
-  // Say what the app can stand behind: "likely", never "this is".
-  const headline = level === 'red' ? (isCall ? 'Likely a scam call.\nHang up.' : 'Likely a scam.\nDon’t reply.') : level === 'amber' ? 'Be careful.' : 'No scam signs found.';
+  const headline = level === 'red' ? (isCall ? 'Hang up.\nThat’s a scam call.' : 'Stop.\nDon’t reply.') : level === 'amber' ? 'Be careful.' : 'Looks okay.';
   const [why, setWhy] = useState(false);
   // "Looped in" only once the send really went through.
   const shared = !!rec && ctx.sharedIds.includes(rec.id);
@@ -78,7 +77,7 @@ export default function TakeoverScreen({ ctx }: { ctx: Ctx }) {
           {level !== 'green' && person?.linked && shared && (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 6 }}>
               <Avatar name={person.name} photo={person.photo} size={30} onPhoto />
-              <Text style={[font(15, '600'), { color: '#fff' }]} allowFontScaling>{who} has been sent this.</Text>
+              <Text style={[font(15, '600'), { color: '#fff' }]} allowFontScaling>{who} has been looped in.</Text>
             </View>
           )}
           {level === 'red' && (

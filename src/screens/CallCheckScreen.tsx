@@ -87,11 +87,11 @@ export default function CallCheckScreen({ ctx }: { ctx: Ctx }) {
         </>
       ) : result === 'scam' ? (
         <Swap playKey="scam" style={[st.card, { backgroundColor: T.red, paddingVertical: 22, paddingHorizontal: 20 }]}>
-          <Text style={[font(28, '800', 1.1), { color: '#fff' }]} allowFontScaling>Likely a scam call.</Text>
+          <Text style={[font(28, '800', 1.1), { color: '#fff' }]} allowFontScaling>That sounds like a scam call.</Text>
           <Text style={[font(18, '500', 1.4), { color: '#fff', marginTop: 10 }]} allowFontScaling>Don’t do what they asked. If they call again, hang up. Then call the person or company on a number you already have.</Text>
           <Pill label="Block the number" bg="#fff" color={T.red} height={56} style={{ marginTop: 18 }} onPress={() => setAsking(true)} />
           {shared && who
-            ? <Text style={[font(16, '600'), { color: '#fff', marginTop: 14, textAlign: 'center' }]} allowFontScaling>{who} has been sent this.</Text>
+            ? <Text style={[font(16, '600'), { color: '#fff', marginTop: 14, textAlign: 'center' }]} allowFontScaling>{who} has been looped in.</Text>
             : <Pill label={who ? 'Ask ' + who : 'Ask someone you trust'} bg="rgba(255,255,255,.2)" height={56} style={{ marginTop: 10 }} onPress={() => ctx.go('family')} />}
           <Pill label="Done" bg="rgba(255,255,255,.2)" height={56} style={{ marginTop: 10 }} onPress={() => ctx.go('home')} />
         </Swap>
