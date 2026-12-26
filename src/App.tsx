@@ -636,27 +636,35 @@ export default function App() {
   }, [update, go, flash]);
 
   // Owner: yes or no to the person who just joined.
+  // Answered on screen at once; iCloud confirms in the background. If it
+  // can't, the question comes back so nothing is lost.
   const answerRequest = useCallback(async (allow: boolean) => {
     const raw = requestRef.current;
     if (!raw) return;
-    const r = { ...raw, name: requestName(settingsRef.current!, raw.name) };
-    const ok = await cloudAnswer(r.id, allow, r.name === 'Someone' ? '' : r.name);
+    const before = settingsRef.current!;
+    const r = { ...raw, name: requestName(before, raw.name) };
     setRequest(null);
-    if (!ok) { flash('Could not reach iCloud. Try again in a minute.'); go('family'); return; }
-    const cur = settingsRef.current!;
+    const first = r.name.split(' ')[0];
     if (allow) {
       // The person who just linked becomes the main person, so Family, Ask
       // and every alert point at them.
-      const next = withMainPerson({ ...cur, familyLinked: true, familyRole: 'owner', watchedBy: r.name,
-        linkedNames: cur.linkedNames.includes(r.name) ? cur.linkedNames : [...cur.linkedNames, r.name] }, r.name, true);
+      const next = withMainPerson({ ...before, familyLinked: true, familyRole: 'owner', familyInvited: false, watchedBy: r.name,
+        linkedNames: before.linkedNames.includes(r.name) ? before.linkedNames : [...before.linkedNames, r.name] }, r.name, true);
       update(next);
-      void Family.sendPulse(next, await listChecks(), true);
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-      flash(r.name.split(' ')[0] + ' will hear about scams on this phone.');
+      flash(first + ' will hear about scams on this phone.');
     } else {
-      flash('Done. ' + r.name.split(' ')[0] + ' is not linked and sees nothing.');
+      flash('Done. ' + first + ' is not linked and sees nothing.');
     }
     go('family');
+    const ok = await cloudAnswer(r.id, allow, r.name === 'Someone' ? '' : r.name);
+    if (!ok) {
+      update(before);
+      flash('Could not reach iCloud. Check the internet and answer again.');
+      setRequest(raw); setScreen('joinRequest');
+      return;
+    }
+    if (allow) void Family.sendPulse(settingsRef.current!, await listChecks(), true);
     void refreshFamily();
   }, [update, flash, go, refreshFamily]);
 
