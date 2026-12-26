@@ -568,21 +568,28 @@ final class CloudLink: @unchecked Sendable {
     let id = CKRecord.ID(recordName: "secret-word", zoneID: zone)
     let rec: CKRecord
     if let existing = try? await db.record(for: id) {
-      let theirAt = (existing["at"] as? Double) ?? 0
+      let theirAt = CloudLink.wordAt(existing)
       if theirAt >= at, let w = existing.encryptedValues["word"] as? String { return ["word": w, "at": theirAt] }
       rec = existing
     } else {
       rec = CKRecord(recordType: LM_WORD, recordID: id)
     }
     rec.encryptedValues["word"] = word as CKRecordValue
-    rec["at"] = at as CKRecordValue
+    // The schema field is a date; the app keeps milliseconds.
+    rec["at"] = Date(timeIntervalSince1970: at / 1000) as CKRecordValue
     _ = try await db.modifyRecords(saving: [rec], deleting: [], savePolicy: .allKeys)
     return ["word": word, "at": at]
   }
 
   private static func emitWord(_ r: CKRecord) {
     guard let w = r.encryptedValues["word"] as? String else { return }
-    CloudBus.shared.emit(["kind": "word", "word": w, "at": (r["at"] as? Double) ?? 0])
+    CloudBus.shared.emit(["kind": "word", "word": w, "at": CloudLink.wordAt(r)])
+  }
+
+  /// The word's "at" in milliseconds, whether it was saved as a date or an older number.
+  static func wordAt(_ r: CKRecord) -> Double {
+    if let d = r["at"] as? Date { return d.timeIntervalSince1970 * 1000 }
+    return (r["at"] as? Double) ?? 0
   }
 
   /// Caretaker side: leave. Removing the zone from the shared database is how
