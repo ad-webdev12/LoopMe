@@ -139,7 +139,7 @@ const native = requireOptionalNativeModule<{
   cloudSnapshot(): FamilySnapshot;
   cloudSubscribe(): Promise<boolean>;
   cloudUnlink(): Promise<boolean>;
-  cloudAnswer(userID: string, allow: boolean): Promise<boolean>;
+  cloudAnswer(userID: string, allow: boolean, name: string): Promise<boolean>;
   cloudSetMyName(name: string): void;
   cloudLeave(): Promise<boolean>;
   cloudRevoke(): Promise<boolean>;
@@ -320,9 +320,9 @@ export async function cloudUnlink(): Promise<boolean> {
 }
 
 /** Owner: yes or no to someone who joined. */
-export async function cloudAnswer(userID: string, allow: boolean): Promise<boolean> {
+export async function cloudAnswer(userID: string, allow: boolean, name = ''): Promise<boolean> {
   if (!native) return false;
-  try { return await native.cloudAnswer(userID, allow); } catch { return false; }
+  try { return await native.cloudAnswer(userID, allow, name); } catch { return false; }
 }
 /** The name a join request shows on the other phone. */
 export function cloudSetMyName(name: string): void {

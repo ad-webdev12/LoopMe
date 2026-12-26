@@ -20,8 +20,8 @@ import { loadSettings, saveSettings, isPostPanic, Settings } from './lib/storage
 import { addCheck, listChecks, newRecord, updateCheck, clearFamilyChecks, CheckRecord, CheckHow } from './lib/history';
 import * as Family from './lib/family';
 import type { JoinRequest } from '../modules/scam-ai';
-import { cloudAnswer, cloudSetMyName } from '../modules/scam-ai';
-import { withMainPerson } from './lib/invite';
+import { cloudAnswer, cloudSetMyName, cloudSync } from '../modules/scam-ai';
+import { withMainPerson, requestName } from './lib/invite';
 import JoinRequestScreen from './screens/JoinRequestScreen';
 import * as Feedback from './lib/feedback';
 import * as SplashScreen from 'expo-splash-screen';
@@ -281,6 +281,15 @@ export default function App() {
         : (s.role === 'caretaker' && !s.watchApproved ? s.watching : null),
       watchApproved,
     };
+    // A link from before names were matched may read "Someone": use the invite's name.
+    if (next.linkedNames.some(n => n === 'Someone' || n === 'your caretaker')) {
+      const real = requestName({ ...next, trusted: next.trusted.filter(t => t.name !== 'Someone') }, '');
+      if (real !== 'Someone') {
+        next = { ...next, linkedNames: next.linkedNames.map(n => n === 'Someone' || n === 'your caretaker' ? real : n),
+          watchedBy: next.watchedBy === 'Someone' || next.watchedBy === 'your caretaker' ? real : next.watchedBy,
+          trusted: next.trusted.filter(t => t.name !== 'Someone') };
+      }
+    }
     // Everyone who is linked is in the Family list, so the page matches the link.
     for (const n of next.linkedNames) next = withMainPerson(next, n, false);
     if (JSON.stringify(next) !== JSON.stringify(s)) update(next);
@@ -405,6 +414,26 @@ export default function App() {
     return () => sub.remove();
   }, [refreshFamily]);
   useEffect(() => { setTallies(sharedTallies()); }, [hist.length]);
+
+  // Live while open: Apple's pushes can lag or be held while the app is in
+  // front, so pull changes ourselves. Every 1.5 s while one phone is waiting
+  // on the other (a join, a yes), every 4 s once linked. Only in the foreground.
+  const waitingOnOther = !!settings && ((settings.familyInvited && !settings.familyLinked) || (!!settings.watching && !settings.watchApproved));
+  const linkedAny = !!settings && (settings.familyLinked || settings.watchApproved);
+  useEffect(() => {
+    if (!waitingOnOther && !linkedAny) return;
+    let busy = false;
+    let active = AppState.currentState === 'active';
+    const tick = async () => {
+      if (busy || !active) return;
+      busy = true;
+      try { await cloudSync(); } finally { busy = false; }
+    };
+    const t = setInterval(tick, waitingOnOther ? 1500 : 4000);
+    const sub = AppState.addEventListener('change', st => { active = st === 'active'; });
+    void tick();
+    return () => { clearInterval(t); sub.remove(); };
+  }, [waitingOnOther, linkedAny]);
 
   // Taps on the family notifications, including the lock-screen buttons.
   useEffect(() => {
@@ -608,9 +637,10 @@ export default function App() {
 
   // Owner: yes or no to the person who just joined.
   const answerRequest = useCallback(async (allow: boolean) => {
-    const r = requestRef.current;
-    if (!r) return;
-    const ok = await cloudAnswer(r.id, allow);
+    const raw = requestRef.current;
+    if (!raw) return;
+    const r = { ...raw, name: requestName(settingsRef.current!, raw.name) };
+    const ok = await cloudAnswer(r.id, allow, r.name === 'Someone' ? '' : r.name);
     setRequest(null);
     if (!ok) { flash('Could not reach iCloud. Try again in a minute.'); go('family'); return; }
     const cur = settingsRef.current!;

@@ -330,6 +330,16 @@ final class CloudLink: @unchecked Sendable {
   }
 
   /// Owner side: yes or no to someone who joined. A no takes them out of the share at once.
+  /// The iCloud name of someone who accepted this phone's share, if iCloud gives it.
+  private func participantName(_ uid: String) async -> String? {
+    guard let db = try? container.privateCloudDatabase,
+          let share = try? await db.record(for: CKRecord.ID(recordName: CKRecordNameZoneWideShare, zoneID: ownZoneID)) as? CKShare else { return nil }
+    return share.participants.first { $0.userIdentity.userRecordID?.recordName == uid }.flatMap { CloudLink.displayName($0.userIdentity) }
+  }
+
+  /// The owner says what to call this person (e.g. matched to the invite they sent).
+  func nameLinked(userID: String, name: String) { if !name.isEmpty { store.setName(name, for: userID) } }
+
   func answer(userID: String, allow: Bool) async throws {
     let c = try container
     let db = c.privateCloudDatabase
@@ -414,7 +424,7 @@ final class CloudLink: @unchecked Sendable {
     store.migrateApproval(participants: joined.compactMap { $0.userIdentity.userRecordID?.recordName })
     let approved = Set(store.approvedUsers)
     let ok = joined.filter { p in p.userIdentity.userRecordID.map { approved.contains($0.recordName) } ?? false }
-    let names = ok.compactMap { CloudLink.displayName($0.userIdentity) }
+    let names = ok.compactMap { p in CloudLink.displayName(p.userIdentity) ?? p.userIdentity.userRecordID.flatMap { store.name(for: $0.recordName) } }
     // A code is single use: once someone new has joined, take it down.
     let base = UserDefaults.standard.integer(forKey: "loopme.inviteCodeBase")
     if let old = store.inviteCode, joined.count > base {
@@ -428,7 +438,7 @@ final class CloudLink: @unchecked Sendable {
     out["names"] = names
     out["watchApproved"] = store.joinApproved
     if let p = ok.first {
-      let name = CloudLink.displayName(p.userIdentity) ?? store.caretakerName ?? "your caretaker"
+      let name = CloudLink.displayName(p.userIdentity) ?? p.userIdentity.userRecordID.flatMap { store.name(for: $0.recordName) } ?? store.caretakerName ?? "your caretaker"
       store.caretakerName = name
       out["linked"] = true
       out["name"] = name
@@ -689,7 +699,9 @@ final class CloudLink: @unchecked Sendable {
         if verdict == "allow" || verdict == "deny" { continue }
         if verdict == "join" {
           guard let uid = r["text"] as? String else { continue }
-          let name = (r["from"] as? String) ?? "Someone"
+          var name = (r["from"] as? String) ?? ""
+          if name.isEmpty || name == "Someone" { name = await participantName(uid) ?? "Someone" }
+          if name != "Someone" { store.setName(name, for: uid) }
           if store.approvedUsers.contains(uid) {
             // Same person again (a reinstall): they were already allowed.
             try? await answer(userID: uid, allow: true)
@@ -928,6 +940,13 @@ final class FamilyStore: @unchecked Sendable {
     set { d.set(newValue, forKey: "family.joinApproved") }
   }
   /// Owner side: iCloud user ids this person said yes to.
+  /// What to call each linked person, by iCloud user id.
+  func name(for uid: String) -> String? { (d.dictionary(forKey: "family.names") as? [String: String])?[uid] }
+  func setName(_ n: String, for uid: String) {
+    var m = (d.dictionary(forKey: "family.names") as? [String: String]) ?? [:]
+    m[uid] = n; d.set(m, forKey: "family.names")
+  }
+
   var approvedUsers: [String] {
     get { d.stringArray(forKey: "family.approvedUsers") ?? [] }
     set { d.set(newValue, forKey: "family.approvedUsers") }

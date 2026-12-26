@@ -195,7 +195,8 @@ public class ScamAiModule: Module {
     }
 
     // Owner: yes or no to someone who joined.
-    AsyncFunction("cloudAnswer") { (userID: String, allow: Bool) -> Bool in
+    AsyncFunction("cloudAnswer") { (userID: String, allow: Bool, name: String) -> Bool in
+      if allow { CloudLink.shared.nameLinked(userID: userID, name: name) }
       try await CloudLink.shared.answer(userID: userID, allow: allow)
       return true
     }

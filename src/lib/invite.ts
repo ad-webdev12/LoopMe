@@ -37,6 +37,14 @@ export function markInvited(s: Settings, person: TrustedPerson): Settings {
 }
 
 /** Does an iCloud participant name look like this person? First name match is the best iOS gives us. */
+/** Who a join request is from. iCloud's name first; when that is unknown and
+ *  exactly one invite is still out, it is the person that invite went to. */
+export function requestName(s: Settings, name: string): string {
+  if (name && name !== 'Someone') return name;
+  const out = s.trusted.filter(t => t.invited && !isLinked(s, t));
+  return out.length === 1 ? out[0].name : 'Someone';
+}
+
 export function isLinked(s: Settings, person: TrustedPerson): boolean {
   if (!s.familyLinked || s.familyRole !== 'owner') return false;
   const first = person.name.split(' ')[0].toLowerCase();

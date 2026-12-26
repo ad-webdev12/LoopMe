@@ -5,6 +5,7 @@ import { Text, View, ScrollView } from 'react-native';
 import { T, font } from '../theme';
 import { Takeover, Pill, Avatar } from '../ui/base';
 import { firstName } from '../ui/pieces';
+import { requestName } from '../lib/invite';
 import type { Ctx } from '../App';
 
 export default function JoinRequestScreen({ ctx }: { ctx: Ctx }) {
@@ -12,8 +13,9 @@ export default function JoinRequestScreen({ ctx }: { ctx: Ctx }) {
   const [busy, setBusy] = useState(false);
   useEffect(() => { if (!r) ctx.go('family'); }, [r]); // eslint-disable-line react-hooks/exhaustive-deps
   if (!r) return null;
-  const known = r.name && r.name !== 'Someone';
-  const first = known ? firstName(r.name) : 'Someone';
+  const who = requestName(ctx.settings, r.name);
+  const known = who !== 'Someone';
+  const first = known ? firstName(who) : 'Someone';
   const answer = async (allow: boolean) => {
     if (busy) return;
     setBusy(true);
@@ -24,7 +26,7 @@ export default function JoinRequestScreen({ ctx }: { ctx: Ctx }) {
   return (
     <Takeover color={T.green} haptic={null} playKey={r.id}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={{ flexGrow: 1, paddingTop: 70, paddingHorizontal: 22, paddingBottom: 30 }} showsVerticalScrollIndicator={false} bounces={false}>
-        <Avatar name={known ? r.name : '?'} size={72} onPhoto />
+        <Avatar name={known ? who : '?'} size={72} onPhoto />
         <Text style={[font(40, '800', 1.05, -1), { color: '#fff', marginTop: 20 }]} allowFontScaling>
           {first} wants to link with this phone.
         </Text>

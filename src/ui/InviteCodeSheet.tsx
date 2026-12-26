@@ -18,10 +18,10 @@ import type { Settings } from '../lib/storage';
  */
 export function InviteCodeSheet({ C, settings, visible, onClose, onReady, joining }: { C: Palette; settings: Settings; visible: boolean; onClose: () => void; onReady?: () => void; joining?: boolean }) {
   useEffect(() => { if (visible && joining) onClose(); }, [visible, joining]); // eslint-disable-line react-hooks/exhaustive-deps
-  // While the code is on screen, look for someone joining every few seconds.
+  // While the code is on screen, look for someone joining every 1.5 seconds.
   useEffect(() => {
     if (!visible) return;
-    const t = setInterval(() => { void cloudSync(); }, 5000);
+    const t = setInterval(() => { void cloudSync(); }, 1500);
     return () => clearInterval(t);
   }, [visible]);
   const linked = settings.familyLinked ? settings.linkedNames : [];
