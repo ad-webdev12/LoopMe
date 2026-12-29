@@ -95,7 +95,13 @@ PODS:
     - ExpoModulesCore
   - ExpoSplashScreen (31.0.13):
     - ExpoModulesCore
+  - FBAEMKit (19.1.0):
+    - FBSDKCoreKit_Basics (= 19.1.0)
   - FBLazyVector (0.81.5)
+  - FBSDKCoreKit (19.1.0):
+    - FBAEMKit (= 19.1.0)
+    - FBSDKCoreKit_Basics (= 19.1.0)
+  - FBSDKCoreKit_Basics (19.1.0)
   - hermes-engine (0.81.5):
     - hermes-engine/Pre-built (= 0.81.5)
   - hermes-engine/Pre-built (0.81.5)
@@ -1898,7 +1904,10 @@ DEPENDENCIES:
   - ExpoSharing (from `../node_modules/expo-sharing/ios`)
   - ExpoSpeech (from `../node_modules/expo-speech/ios`)
   - ExpoSplashScreen (from `../node_modules/expo-splash-screen/ios`)
+  - FBAEMKit (from `https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBAEMKit.podspec`)
   - FBLazyVector (from `../node_modules/react-native/Libraries/FBLazyVector`)
+  - FBSDKCoreKit (from `https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBSDKCoreKit.podspec`)
+  - FBSDKCoreKit_Basics (from `https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBSDKCoreKit_Basics.podspec`)
   - hermes-engine (from `../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec`)
   - RCTDeprecation (from `../node_modules/react-native/ReactApple/Libraries/RCTFoundation/RCTDeprecation`)
   - RCTRequired (from `../node_modules/react-native/Libraries/Required`)
@@ -2024,8 +2033,14 @@ EXTERNAL SOURCES:
     :path: "../node_modules/expo-speech/ios"
   ExpoSplashScreen:
     :path: "../node_modules/expo-splash-screen/ios"
+  FBAEMKit:
+    :podspec: https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBAEMKit.podspec
   FBLazyVector:
     :path: "../node_modules/react-native/Libraries/FBLazyVector"
+  FBSDKCoreKit:
+    :podspec: https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBSDKCoreKit.podspec
+  FBSDKCoreKit_Basics:
+    :podspec: https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0/FBSDKCoreKit_Basics.podspec
   hermes-engine:
     :podspec: "../node_modules/react-native/sdks/hermes-engine/hermes-engine.podspec"
     :tag: hermes-2025-07-07-RNv0.81.0-e0fc67142ec0763c6b6153ca2bf96df815539782
@@ -2193,7 +2208,10 @@ SPEC CHECKSUMS:
   ExpoSharing: 0d983394ed4a80334bab5a0d5384f75710feb7e8
   ExpoSpeech: d22b56570ccfab5a27112dc9691f1ac83537de26
   ExpoSplashScreen: bc3cffefca2716e5f22350ca109badd7e50ec14d
+  FBAEMKit: 8064367f2a09e0737f53985b22e167b04e845146
   FBLazyVector: e95a291ad2dadb88e42b06e0c5fb8262de53ec12
+  FBSDKCoreKit: 53f456d3ce053ed944732d473f488a281fd1eab1
+  FBSDKCoreKit_Basics: 15e09b5a6da1e45c6f65ef54184eefcf19863b3d
   hermes-engine: 9f4dfe93326146a1c99eb535b1cb0b857a3cd172
   RCTDeprecation: 943572d4be82d480a48f4884f670135ae30bf990
   RCTRequired: 8f3cfc90cc25cf6e420ddb3e7caaaabc57df6043
@@ -2266,6 +2284,6 @@ SPEC CHECKSUMS:
   Yoga: 5934998fbeaef7845dbf698f698518695ab4cd1a
   ZXingObjC: 8898711ab495761b2dbbdec76d90164a6d7e14c5
 
-PODFILE CHECKSUM: 765f8789f79715a41924a24351e2984bda1080ee
+PODFILE CHECKSUM: 900a7e95d42b9be19343c75219d8bc0ae9b39199
 
 COCOAPODS: 1.17.0

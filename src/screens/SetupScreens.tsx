@@ -156,7 +156,7 @@ export function Ob3({ ctx }: { ctx: Ctx }) {
     <Screen C={C} playKey="ob3" scroll>
       <ObBack ctx={ctx} to="ob2" />
       <Steps ctx={ctx} i={3} of={care ? 6 : 5} />
-      <ScreenTitle C={C} top={18}>Nothing leaves this phone.</ScreenTitle>
+      <ScreenTitle C={C} top={18}>Your messages stay on this phone.</ScreenTitle>
       <Group C={C} style={{ marginHorizontal: 16, marginTop: 22 }}>
         <View style={{ paddingLeft: 16 }}>
           {rows.map((r, i) => <Row key={i} C={C} chip={r.icon} title={r.t} last={i === rows.length - 1} pad={14} />)}

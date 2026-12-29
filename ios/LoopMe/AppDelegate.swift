@@ -2,6 +2,7 @@ import Expo
 import React
 import CloudKit
 import ReactAppDependencyProvider
+import FBSDKCoreKit
 
 @UIApplicationMain
 public class AppDelegate: ExpoAppDelegate {
@@ -24,6 +25,16 @@ public class AppDelegate: ExpoAppDelegate {
 
     // The window is made by SceneDelegate: apps built with the iOS 27 SDK
     // must use the scene life cycle or iOS will not launch them.
+
+    // Meta SDK: tells Meta the app was installed and opened, so installs that
+    // came from an ad can be counted. No advertising ID, no tracking prompt,
+    // and Loop Me logs no events of its own. Nothing a person checks goes here.
+    // Where the law wants consent first (EU, EEA, UK, Switzerland) the SDK is
+    // never started, so nothing is sent from those phones at all.
+    if AdMeasurement.allowedHere {
+      Settings.shared.isAdvertiserIDCollectionEnabled = false
+      ApplicationDelegate.shared.application(application, didFinishLaunchingWithOptions: launchOptions)
+    }
 
     return super.application(application, didFinishLaunchingWithOptions: launchOptions)
   }
@@ -51,6 +62,22 @@ public class AppDelegate: ExpoAppDelegate {
   ) -> Bool {
     let result = RCTLinkingManager.application(application, continue: userActivity, restorationHandler: restorationHandler)
     return super.application(application, continue: userActivity, restorationHandler: restorationHandler) || result
+  }
+}
+
+// Install counting for ads is off in regions that require consent before any
+// device data goes to an advertising company. Loop Me shows no consent banner,
+// so there it simply does not happen.
+enum AdMeasurement {
+  static let consentRegions: Set<String> = [
+    "AT", "BE", "BG", "HR", "CY", "CZ", "DK", "EE", "FI", "FR", "DE", "GR", "HU", "IE",
+    "IT", "LV", "LT", "LU", "MT", "NL", "PL", "PT", "RO", "SK", "SI", "ES", "SE",
+    "IS", "LI", "NO", "GB", "CH",
+  ]
+  static var allowedHere: Bool {
+    // No region set: stay silent rather than guess.
+    guard let region = (Locale.current as NSLocale).countryCode?.uppercased() else { return false }
+    return !consentRegions.contains(region)
   }
 }
 

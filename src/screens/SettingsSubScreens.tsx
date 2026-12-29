@@ -95,6 +95,9 @@ export function PrivacyScreen({ ctx }: { ctx: Ctx }) {
               <Text style={[font(17, '600'), { color: C.ink }]} allowFontScaling>{t}</Text>
             </View>
           ))}
+          <Text style={[font(15, '400', 1.4), { color: C.ink2, marginTop: 6, marginHorizontal: 4 }]} allowFontScaling>
+            To count installs from our ads, the app tells Meta when it is installed and opened. It never sends what you check.
+          </Text>
         </View>
       </ScrollView>
     </Screen>

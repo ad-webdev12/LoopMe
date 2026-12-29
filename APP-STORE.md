@@ -94,9 +94,24 @@ Also: one-tap reporting to 7726 and your country's fraud office, a real PDF expo
 
 In App Store Connect → App Privacy, answer:
 
-- **Do you collect data from this app?** → **No.**
+From the first build that contains the Meta SDK (build 27, added 29 December 2026 so Meta can count installs from ads), the answer is no longer "No". Change the label before submitting that build.
 
-That's it. Loop Me collects nothing: no analytics, no accounts, no identifiers, no message content. Everything is on-device. (The `PrivacyInfo.xcprivacy` manifest is already in the build, declaring only on-device UserDefaults use with reason `CA92.1`.)
+- **Do you collect data from this app?** → **Yes.**
+- **Identifiers → Device ID.** Used for: Third-Party Advertising, Analytics. Linked to the user's identity: No. Used for tracking: No.
+- **Usage Data → Product Interaction** (the app was installed, the app was opened). Used for: Third-Party Advertising, Analytics. Linked: No. Tracking: No.
+- **Diagnostics → Crash Data** (only crashes inside Meta's own SDK). Used for: App Functionality. Linked: No. Tracking: No.
+- Everything else: not collected. No contact info, no contacts, no user content, no location, no purchases, no search or browsing history.
+
+Why "tracking: No": the app never shows the App Tracking Transparency prompt and never reads the advertising identifier (`FacebookAdvertiserIDCollectionEnabled` is false in Info.plist and in `AppDelegate.swift`), and Meta measures installs in aggregate. If a tracking prompt is ever added, these answers change to Yes.
+
+What the SDK is set to do, so the label stays true:
+
+- Core kit only (`FBSDKCoreKit` 19.1.0). No Login, no Share, no ads shown in the app.
+- Automatic events only: install and app open. Loop Me logs no events of its own, so nothing a person checks can reach Meta.
+- Extra screen details and layout sampling are off (`FBSDKAutoLogMetaDataEnabled`, `FBSDKAutoLogProductImprovementEnabled` false).
+- Not started at all when the phone's region is in the EU, EEA, UK or Switzerland (`AdMeasurement` in `AppDelegate.swift`).
+
+Message content is still never collected. The app's own `PrivacyInfo.xcprivacy` is unchanged; Meta's frameworks carry their own manifests, which Xcode merges into the privacy report at archive time.
 
 ---
 
@@ -105,7 +120,7 @@ That's it. Loop Me collects nothing: no analytics, no accounts, no identifiers, 
 - **Privacy Policy URL** (required), **live now**:
   `https://ad-webdev12.github.io/LoopMe/privacy.html`
   Generated from `PRIVACY.md` into `docs/` and served by GitHub Pages, so the page and the
-  repo copy cannot drift apart. Re-run the generator and push to update it.
+  repo copy cannot drift apart. Run `node scripts/build-privacy.mjs` and push to update it.
 - **Support URL** (required), still to create. The repo's GitHub page works in a pinch:
   `https://github.com/ad-webdev12/LoopMe`, though a one-page site with an email address reads better.
 - **Marketing URL:** optional, leave blank.
@@ -140,7 +155,7 @@ Frame them with device bezels in App Store Connect's media manager, or upload ra
 - **Category**: Primary **Utilities**, Secondary **Productivity**. 
 - **Age rating questionnaire**: everything "None" gives 4+.
 - **EU trader status** (Business tab): required, and it blocks submission until answered.
-- **App Privacy**: "Do you collect data from this app?" → **No**.
+- **App Privacy**: "Do you collect data from this app?" → **Yes** from build 27 on; use the answers in the Privacy section above.
 
 ---
 
@@ -187,7 +202,7 @@ Without step 2 the family link silently fails on App Store builds.
 > Junk, Phone › Call Blocking & Identification). The share extension appears in the share
 > sheet for text, links and images. Nothing is uploaded anywhere.
 
-**App Privacy answers stay "No, we do not collect data."** CloudKit records live in the
+**The family link adds nothing to the App Privacy answers.** CloudKit records live in the
 user's own iCloud account and are not accessible to the developer; Apple's guidance treats
 this as data the user stores, not data the developer collects. The privacy policy says so
 in plain words.
@@ -204,7 +219,7 @@ caretaker's side. Everything else works on a single device.
 ## Submission steps (once your Apple Developer account is active)
 
 1. **App Store Connect** → **Apps** → **+** → **New App**. Platform iOS, name "Loop Me", primary language English (U.S.), bundle ID `com.loopmescamsafety.app`, SKU `loopme-1`.
-2. Fill the fields above (description, keywords, subtitle, promo text, category, URLs, App Privacy = No data collected).
+2. Fill the fields above (description, keywords, subtitle, promo text, category, URLs, App Privacy = the answers in the Privacy section above).
 3. In **Xcode**: open `ios/LoopMe.xcworkspace`, select **Any iOS Device (arm64)**, set the **Signing Team** on the LoopMe target **and on the seven other targets** (TextFilter, CallDirectory, ShareCheck, MessagesCheck, CheckWidget, CallerID, LoopMeWatch) to your account, Automatically manage signing. The version is already 1.0.1, build 7.
 4. **Product → Archive** → when it finishes, **Distribute App → App Store Connect → Upload**.
 5. Back in App Store Connect, the build appears under the version in ~15 min. Attach it, add screenshots, then **Add for Review → Submit**.

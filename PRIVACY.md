@@ -1,28 +1,69 @@
 # Privacy Policy, Loop Me
 
-**Last updated: 27 October 2026**
-**Applies to: Loop Me for iPhone (`com.loopmescamsafety.app`), version 1.0.1 and later**
+**Last updated: 29 December 2026**
+**Applies to: Loop Me for iPhone (`com.loopmescamsafety.app`), version 1.2 and later**
 
 ## The short version
 
-Loop Me collects nothing, and has no server.
+Every message you check is read and answered on your own iPhone. Nothing you
+check, type, say or photograph is ever sent to Meta or to any other
+advertising company. The only messages that leave your phone are the ones you
+choose to send to one family member, and those travel through your own iCloud
+account, not through us.
 
-Every message you check is read and answered on your own iPhone. The only thing
-that ever leaves your phone is what you choose to send to one family member,
-and it travels through your own iCloud account, not through us. We cannot see
-it, because there is nowhere for it to go.
+One thing changed in version 1.2. Loop Me advertises on Facebook and Instagram,
+and to know whether those ads bring anyone in, the app now tells Meta when it
+has been installed and when it is opened. That is all Meta is told. It is
+explained in full under "Counting installs from our ads" below.
 
 If that is all you wanted to know, you can stop reading here.
 
 ## What we collect
 
-**Nothing.** Not your name, not your phone number, not your contacts, not the
-messages you check, not how often you use the app, not your location, not an
-advertising identifier, not a crash report, not an analytics event.
+**We collect nothing ourselves.** Not your name, not your phone number, not
+your contacts, not the messages you check, not your location. We have no
+account system and no database of users.
 
-We do not use any third-party analytics, advertising, attribution, or crash
-reporting service. We have no server, so there is nothing for anything to be
-sent to.
+**One outside company receives a small amount of technical data: Meta.**
+
+## Counting installs from our ads
+
+Loop Me includes Meta's software kit for apps (the Facebook SDK), used for one
+purpose: counting how many people install Loop Me after seeing one of our ads
+on Facebook or Instagram.
+
+What the app sends to Meta:
+
+- that Loop Me was installed, and each time it is opened;
+- a random ID that Meta's kit creates for this copy of the app. It is not your
+  Apple advertising identifier, and deleting the app resets it;
+- basic device details, such as iPhone model, iOS version, language, time
+  zone, screen size, storage size and mobile carrier, and the app's version;
+- your IP address, which every internet connection reveals to the service it
+  reaches;
+- if Meta's kit itself crashes, a technical report about that crash.
+
+What the app never sends to Meta:
+
+- the messages, screenshots or speech you check, or the answers;
+- your name, phone number, contacts, family members or code word;
+- your history, your settings, or what you do inside the app;
+- your Apple advertising identifier. Loop Me never asks for permission to
+  track you, so iOS does not make it available, and we have switched its
+  collection off as well.
+
+Loop Me does not show ads. Meta uses this data under its own
+terms to report ad results to us in totals, and may use it to improve its own
+ad systems. We see only counts, such as how many installs an ad led to. We
+cannot see who you are.
+
+**Europe, the United Kingdom and Switzerland.** If your iPhone's region is set
+to a country in the European Union or European Economic Area, the United
+Kingdom or Switzerland, Meta's kit is never started and nothing described in
+this section is sent.
+
+Apart from this, we do not use any third-party analytics, advertising or crash
+reporting service.
 
 ## What stays on your phone
 
@@ -164,8 +205,7 @@ whether to send either one. Loop Me does not report anything on its own.
 
 ## Children
 
-Loop Me is not directed at children and does not knowingly collect anything from
-anyone, of any age.
+Loop Me is not directed at children.
 
 ## Your rights
 
@@ -177,7 +217,10 @@ delete. To erase everything Loop Me has stored on your own device, delete the
 app; iOS removes its storage completely. Records in your iCloud account are
 yours, and ending the family link inside the app removes the shared area.
 
-We do not sell or share personal information, because we do not have any.
+The install and app-open data described above is held by Meta, not by us. If
+you have a Facebook or Instagram account, Meta's own settings (Accounts
+Center, "Your activity off Meta technologies") let you see and disconnect
+activity that apps have shared. We do not sell personal information.
 
 ## Changes to this policy
 

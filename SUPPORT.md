@@ -85,7 +85,9 @@ nothing held anywhere else.
 
 ## Privacy
 
-Loop Me collects nothing at all. The full policy is in
+Nothing you check ever leaves your phone unless you send it to family
+yourself. The app tells Meta when it is installed and opened, so we can count
+installs from our ads, and nothing more. The full policy is in
 [PRIVACY.md](PRIVACY.md).
 
 ## Accessibility

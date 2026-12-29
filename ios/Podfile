@@ -23,6 +23,16 @@ prepare_react_native_project!
 target 'LoopMe' do
   use_expo_modules!
 
+  # Meta SDK, core only: lets Meta count installs that came from an ad.
+  # No Login, no Share, no advertising ID (see Info.plist).
+  # Pinned to the 19.1.0 podspecs on GitHub because CocoaPods trunk stops at
+  # 19.0.0, whose frameworks carry an arm64e slice that can stop the app
+  # launching after an App Store update. Do not go below 19.1.0.
+  meta_sdk = 'https://raw.githubusercontent.com/meta/facebook-ios-sdk/v19.1.0'
+  pod 'FBSDKCoreKit_Basics', :podspec => "#{meta_sdk}/FBSDKCoreKit_Basics.podspec"
+  pod 'FBAEMKit', :podspec => "#{meta_sdk}/FBAEMKit.podspec"
+  pod 'FBSDKCoreKit', :podspec => "#{meta_sdk}/FBSDKCoreKit.podspec"
+
   if ENV['EXPO_USE_COMMUNITY_AUTOLINKING'] == '1'
     config_command = ['node', '-e', "process.argv=['', '', 'config'];require('@react-native-community/cli').run()"];
   else
