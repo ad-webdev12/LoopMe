@@ -1,7 +1,7 @@
 # Privacy Policy, Loop Me
 
 **Last updated: 29 December 2026**
-**Applies to: Loop Me for iPhone (`com.loopmescamsafety.app`), version 1.2 and later**
+**Applies to: Loop Me for iPhone (`com.loopmescamsafety.app`), version 1.2.1 and later**
 
 ## The short version
 
@@ -11,7 +11,7 @@ advertising company. The only messages that leave your phone are the ones you
 choose to send to one family member, and those travel through your own iCloud
 account, not through us.
 
-One thing changed in version 1.2. Loop Me advertises on Facebook and Instagram,
+One thing changed in version 1.2.1. Loop Me advertises on Facebook and Instagram,
 and to know whether those ads bring anyone in, the app now tells Meta when it
 has been installed and when it is opened. That is all Meta is told. It is
 explained in full under "Counting installs from our ads" below.
